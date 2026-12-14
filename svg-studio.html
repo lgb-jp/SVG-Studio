@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#a3e635}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,textarea,select{font:inherit}
+.top{padding:20px 26px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px}
+.kicker{font:11px ui-monospace,monospace;color:var(--accent);letter-spacing:.16em}
+h1{font-size:21px;margin:4px 0 0;letter-spacing:-.03em}.top p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.topright{font:11px ui-monospace,monospace;color:var(--muted)}
+.shell{max-width:1500px;margin:auto;padding:18px;display:grid;grid-template-columns:200px minmax(280px,400px) minmax(340px,1fr);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.nav{padding:10px}
+.navhead{padding:8px 9px 10px;color:var(--muted);font:10px ui-monospace,monospace;letter-spacing:.12em}
+.tab{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#c9d1d9;border:1px solid transparent;border-radius:7px;padding:9px 11px;cursor:pointer;margin:2px 0}
+.tab .ico{width:20px;text-align:center;color:var(--muted);font-family:ui-monospace,monospace}
+.tab.active{background:#202a20;border-color:#3a5228;color:var(--accent)}.tab.active .ico{color:var(--accent)}
+.navnote{border-top:1px solid var(--line);margin:12px 4px 2px;padding:12px 6px 4px;color:var(--muted);font-size:11px}
+.editor{padding:16px;max-height:calc(100vh - 112px);overflow:auto}
+h2{font-size:13px;margin:0 0 15px;font-weight:650}
+.pal{display:flex;gap:7px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.pal span{font-size:10px;color:var(--muted);margin-right:2px}
+.pal button{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.pal button:hover{border-color:#fff}
+.group-title{font:10px ui-monospace,monospace;letter-spacing:.12em;color:var(--accent);margin:18px 0 10px;padding-top:13px;border-top:1px solid var(--line)}
+.field{margin-bottom:12px}
+label{display:flex;justify-content:space-between;gap:10px;color:#c9d1d9;font-size:11px;margin-bottom:5px}
+.hint{color:var(--muted);font-size:10px;font-weight:400}
+input[type=text],input[type=number],textarea,select{width:100%;background:#0d1117;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px 9px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:70px;font:12px/1.5 ui-monospace,monospace}
+input[type=color]{width:36px;height:32px;padding:2px;background:#0d1117;border:1px solid var(--line);border-radius:6px;flex:none}
+.color{display:flex;align-items:center;gap:7px}.color input[type=text]{flex:1;min-width:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.check{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:8px 0;color:#c9d1d9;font-size:11px}.check input{accent-color:var(--accent)}
+.right{padding:16px;min-width:0}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:11px;color:var(--muted)}
+.tools select{width:auto;padding:4px 7px}.tools input[type=range]{width:110px}
+.preview{min-height:250px;display:grid;place-items:center;padding:24px;overflow:auto;border:1px dashed #3b424c;border-radius:8px;background-color:#0b1016;background-image:radial-gradient(#30363d 1px,transparent 1px);background-size:18px 18px}
+.preview[data-bg=light]{background:#fff}
+.preview[data-bg=checker]{background:repeating-conic-gradient(#2a2f37 0 25%,#1a1f26 0 50%) 0 0/20px 20px}
+.preview img{max-width:none;display:block}
+.preview-meta{display:flex;justify-content:space-between;gap:10px;margin:9px 0 16px;color:var(--muted);font-size:10px}
+.codehead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}.codehead h2{margin:0}
+textarea#code{height:220px;min-height:160px;white-space:pre;overflow:auto}
+.meta{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:9px;align-items:center}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+button.action{background:#21262d;border:1px solid var(--line);border-radius:6px;padding:8px 11px;color:var(--text);cursor:pointer;font-size:11px}
+button.action.primary{background:var(--accent);color:#11170b;border-color:var(--accent);font-weight:700}
+button.action:hover,.tab:hover{filter:brightness(1.13)}
+.status{font-size:11px;color:var(--muted);margin-top:8px;min-height:16px}.status.err{color:#ff7b72}
+.pre{display:flex;gap:6px;margin-bottom:10px;align-items:center}.pre input,.pre select{padding:5px 7px;font-size:11px;flex:1;min-width:0}
+.footer{max-width:1500px;margin:0 auto;padding:0 20px 20px;color:#68717c;font:10px ui-monospace,monospace}
+@media(max-width:1000px){.shell{grid-template-columns:180px minmax(260px,1fr)}.right{grid-column:1/-1}.editor{max-height:none}}
+@media(max-width:650px){.top{padding:18px;align-items:flex-start}.topright{display:none}.shell{display:flex;flex-direction:column;padding:10px}.nav{display:flex;flex-wrap:wrap}.navhead,.navnote{display:none}.tab{width:auto;flex:1;justify-content:center;padding:8px}.tab .ico{display:none}.meta{grid-template-columns:1fr}.preview{min-height:190px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div><div class="kicker">PERSONAL TOOLKIT / 002</div><h1>SVG Studio</h1><p>Мастерская графики для GitHub README.</p></div>
+ <div class="topright">LOCAL · OFFLINE · NO TRACKING</div>
+</header>
+<main class="shell">
+ <aside class="panel nav">
+  <div class="navhead">WORKSPACE</div>
+  <button class="tab active" data-tab="badge"><span class="ico">▰</span> Badge</button>
+  <button class="tab" data-tab="stack"><span class="ico">▤</span> Tech badges</button>
+  <button class="tab" data-tab="header"><span class="ico">▱</span> Header</button>
+  <button class="tab" data-tab="typing"><span class="ico">›_</span> Typing</button>
+  <button class="tab" data-tab="project"><span class="ico">▣</span> Project card</button>
+  <button class="tab" data-tab="divider"><span class="ico">┄</span> Divider</button>
+  <button class="tab" data-tab="footer"><span class="ico">≈</span> Wave footer</button>
+  <button class="tab" data-tab="skills"><span class="ico">▬</span> Skill bars</button>
+  <button class="tab" data-tab="langs"><span class="ico">▮</span> Stack</button>
+  <button class="tab" data-tab="terminal"><span class="ico">$_</span> Terminal</button>
+  <button class="tab" data-tab="profile"><span class="ico">◉</span> Profile card</button>
+  <button class="tab" data-tab="quote"><span class="ico">❝</span> Quote</button>
+  <div class="navnote">Всё создаётся локально. Настройки сохраняются в браузере. SVG кладите в <code>assets/</code>.</div>
+ </aside>
+ <section class="panel editor">
+  <div class="pal" id="pal"><span>ПАЛИТРА</span></div>
+  <div class="pre"><input type="text" id="prename" placeholder="имя пресета" aria-label="Имя пресета"><button class="action" data-pre="save">Сохранить</button></div>
+  <div class="pre"><select id="presel" aria-label="Пресеты"></select><button class="action" data-pre="load">Загрузить</button><button class="action" data-pre="del">✕</button></div>
+  <div id="controls"></div>
+ </section>
+ <section class="panel right">
+  <h2>LIVE PREVIEW</h2>
+  <div class="tools">
+   <label style="margin:0;gap:6px;align-items:center">Фон <select id="pbg"><option value="dark">тёмный</option><option value="light">светлый</option><option value="checker">шахматка</option></select></label>
+   <label style="margin:0;gap:6px;align-items:center">Масштаб <input type="range" id="zoom" min="25" max="300" value="100"><span id="zv">100%</span></label>
+  </div>
+  <div class="preview" id="preview" data-bg="dark"></div>
+  <div class="preview-meta"><span id="dimensions">—</span><span id="size">—</span></div>
+  <div class="codehead"><h2>SVG SOURCE</h2><span class="hint">можно редактировать вручную</span></div>
+  <textarea id="code" spellcheck="false"></textarea>
+  <div class="meta">
+   <input type="text" id="fname" placeholder="имя файла" aria-label="Имя файла">
+   <input type="text" id="alt" placeholder="alt-текст (для доступности)" aria-label="Alt-текст">
+   <label class="check" style="margin:0"><input type="checkbox" id="min">Минифицировать</label>
+  </div>
+  <div class="actions">
+   <button class="action primary" data-act="copy">Копировать SVG</button>
+   <button class="action" data-act="md">Markdown</button>
+   <button class="action" data-act="html">HTML &lt;img&gt;</button>
+   <button class="action" data-act="uri">Data URI</button>
+   <button class="action" data-act="svg">Скачать SVG</button>
+   <button class="action" data-act="png">Скачать PNG</button>
+   <button class="action" data-act="rand">Случайный акцент</button>
+   <button class="action" data-act="expjson">Экспорт настроек</button>
+   <button class="action" data-act="imp">Импорт (.json/.svg)</button>
+   <button class="action" data-act="ex">🎲 Случайный пример</button>
+   <button class="action" data-act="pair">Dark+Light пара</button>
+   <button class="action" data-act="undo" title="Ctrl+Z">↶ Отмена</button>
+   <button class="action" data-act="redo" title="Ctrl+Y">↷ Возврат</button>
+   <button class="action" data-act="all">Скачать все вкладки</button>
+   <button class="action" data-act="reset">Сбросить</button>
+  </div>
+  <input type="file" id="file" accept=".json,.svg,image/svg+xml,application/json" hidden>
+  <div class="status" id="status" aria-live="polite">Готово. Меняйте параметры слева.</div>
+ </section>
+</main>
+<div class="footer">SVG STUDIO // BUILT FOR README ART // SAVE OUTPUTS INTO YOUR REPOSITORY</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+// число с границами; 0 больше не превращается в значение по умолчанию
+const cl=(v,a,b,d)=>{const n=parseFloat(v);return isNaN(n)?d:Math.min(b,Math.max(a,n))};
+const FONTS={mono:'ui-monospace,SFMono-Regular,Consolas,monospace',sans:'Segoe UI,Arial,sans-serif',serif:'Georgia,serif'};
+const ctx=document.createElement('canvas').getContext('2d');
+const mw=(t,sz,bold,f)=>{ctx.font=`${bold?700:400} ${sz}px ${f}`;return ctx.measureText(t).width};
+const fit=(t,sz,maxW,bold,f)=>{t=String(t);if(mw(t,sz,bold,f)<=maxW)return t;while(t.length>1&&mw(t+'…',sz,bold,f)>maxW)t=t.slice(0,-1);return t+'…'};
+
+const BS={style:'flat',font:'mono',leftBg:'#0d1117',rightBg:'#a3e635',leftFg:'#e6edf3',rightFg:'#0d1117',height:28,size:12,pad:10,radius:4,bold:true,upper:true};
+const defaults={
+ badge:{...BS,left:'BUILD',right:'PASSING',logo:'✔'},
+ stack:{...BS,items:'Node|20\nReact|18\nTypeScript\nDocker',width:600,gap:8,upper:false},
+ header:{title:'PIXEL FORGE',subtitle:'tiny tools, big ideas',tag:'indie dev // open source',font:'mono',bg:'#0d1117',bg2:'#1a2332',bgMode:'solid',fg:'#e6edf3',accent:'#a3e635',width:900,height:220,size:34,ls:1.5,align:'left',grid:true,glow:true,pulse:false},
+ typing:{lines:'shipping small ideas\nlearning by building\nstay curious',prefix:'›',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',width:700,height:110,size:17,interval:2.4,radius:7,animated:true,cursor:true},
+ project:{name:'MARKDOWN LENS',desc:'A lightweight previewer for notes and docs.',tag:'TYPESCRIPT / VITE',number:'01',meta:'★ 128',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',width:640,height:180,size:20,arrow:true,border:true},
+ divider:{style:'dots',color:'#a3e635',color2:'#00ff88',bg:'#0d1117',transp:false,width:900,height:48,thickness:1,gap:12},
+ footer:{text:'thanks for stopping by',sub:'made with care',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',accent2:'#00ff88',width:900,height:160,amp:14,freq:3,size:18,animated:true},
+ skills:{title:'SKILLS',items:'JavaScript|90\nCSS|80\nRust|60\nSQL|70',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',accent2:'#00ff88',width:500,rowh:34,size:13,pct:true,animated:true},
+ terminal:{title:'dev@laptop: ~',lines:'$ git clone https://github.com/octocat/hello-world\n$ npm run build\n> Build finished in 1.2s\n# ready to ship',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',width:600,size:14,radius:10,dots:true,animated:false},
+ profile:{name:'Alex Rivera',handle:'@alexr',bio:'Full-stack dev. Coffee, keyboards & open source.',avatar:'AR',stats:'128|Repos\n2.4k|Stars\n310|Followers',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',width:600,height:200},
+ langs:{title:'LANGUAGES',items:'TypeScript|58.4\nPython|24.1\nCSS|9.7\nHTML|5.3\nShell|2.5',font:'mono',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',width:500,size:13,barh:10,colorMode:'gh',norm:true,pct:true,animated:true},
+ quote:{text:'Make it work, make it right, make it fast.',author:'Kent Beck',font:'serif',bg:'#0d1117',fg:'#e6edf3',accent:'#a3e635',width:600,size:22}
+};
+const PAL={lime:['#a3e635','#0d1117','#e6edf3','#0d1117','#1a2332','#00ff88'],cyan:['#22d3ee','#0b1220','#e6edf3','#0b1220','#13233a','#6366f1'],violet:['#a78bfa','#120d1f','#ede9fe','#120d1f','#241a3d','#f472b6'],orange:['#fb923c','#14100c','#f5ebe0','#14100c','#2a1d12','#facc15'],rose:['#fb7185','#150b10','#fde8ec','#150b10','#2d1520','#fb923c'],light:['#2563eb','#ffffff','#1f2328','#ffffff','#eaf2ff','#7c3aed']};
+const EX={
+ badge:[{left:'BUILD',right:'PASSING',logo:'✔'},{left:'LICENSE',right:'MIT',logo:'',style:'pill'},{left:'VERSION',right:'2.4.0',logo:'v',style:'outline'},{left:'COFFEE',right:'3 CUPS',logo:'☕'},{left:'COVERAGE',right:'94%',logo:'%',style:'pill'},{left:'DOCS',right:'ONLINE',logo:'?',style:'outline'}],
+ stack:[{items:'Node|20\nReact|18\nTypeScript\nDocker'},{items:'Python|3.12\nDjango\nPostgres\nRedis\nLinux'},{items:'Go|1.22\ngRPC\nKubernetes\nTerraform'},{items:'Swift\nSwiftUI\nXcode|15\nCore Data',style:'pill'},{items:'Java|21\nSpring\nMaven\nKafka',style:'outline'}],
+ header:[{title:'PIXEL FORGE',subtitle:'tiny tools, big ideas',tag:'indie dev // open source'},{title:'NIGHT SHIFT',subtitle:'code after midnight',tag:'hobbyist // tinkerer',align:'center',bgMode:'gradient'},{title:'NEON ORBIT',subtitle:'design meets engineering',tag:'frontend // motion',align:'right',pulse:true},{title:'QUIET SIGNAL',subtitle:'less noise, more shipping',tag:'backend // infra',bgMode:'gradient',glow:true}],
+ typing:[{lines:'shipping small ideas\nlearning by building\nstay curious'},{lines:'hello, world\nrefactoring since 2019\ncoffee > bugs'},{lines:'open source enthusiast\nalways reading docs\nready to collaborate'}],
+ project:[{name:'MARKDOWN LENS',desc:'A lightweight previewer for notes and docs.',tag:'TYPESCRIPT / VITE',number:'01',meta:'★ 128'},{name:'PIXEL PALETTE',desc:'Extract color schemes from any image.',tag:'RUST / WASM',number:'02',meta:'★ 342'},{name:'TASK ORBIT',desc:'Minimal CLI task manager with sync.',tag:'GO / SQLITE',number:'03',meta:'★ 87'},{name:'CLOUD NOTES',desc:'Self-hosted notes with end-to-end encryption.',tag:'PYTHON / FASTAPI',number:'04',meta:'★ 1.2k'}],
+ divider:[{style:'dots'},{style:'wave',thickness:2},{style:'zigzag',thickness:2},{style:'spectrum',thickness:3},{style:'dash',thickness:2},{style:'line'}],
+ footer:[{text:'thanks for stopping by',sub:'made with care'},{text:'see you in the next commit',sub:'stay curious'},{text:'keep building',sub:'open source forever'}],
+ skills:[{title:'SKILLS',items:'JavaScript|90\nCSS|80\nRust|60\nSQL|70'},{title:'TOOLBOX',items:'Python|95\nDocker|75\nLinux|85\nGit|90\nAWS|55'},{title:'FOCUS',items:'Design|70\nFrontend|88\nBackend|65'}],
+ terminal:[{title:'dev@laptop: ~',lines:'$ git clone https://github.com/octocat/hello-world\n$ npm run build\n> Build finished in 1.2s\n# ready to ship'},{title:'zsh — 80×24',lines:'$ python manage.py migrate\n> Applying 12 migrations... OK\n$ python manage.py runserver\n> Listening on :8000'},{title:'bash',lines:'$ docker compose up -d\n> 3 containers started\n$ curl localhost:8080/health\n> {"status":"ok"}'}],
+ profile:[{name:'Alex Rivera',handle:'@alexr',bio:'Full-stack dev. Coffee, keyboards & open source.',avatar:'AR',stats:'128|Repos\n2.4k|Stars\n310|Followers'},{name:'Sam Chen',handle:'@samc',bio:'Systems programmer and part-time chef.',avatar:'SC',stats:'64|Repos\n980|Stars\n150|Followers\n42|Gists'},{name:'Mia Novak',handle:'@mianovak',bio:'Designer who codes. Typography nerd.',avatar:'MN',stats:'35|Repos\n5.1k|Stars\n720|Followers'}],
+ langs:[{title:'LANGUAGES',items:'TypeScript|58.4\nPython|24.1\nCSS|9.7\nHTML|5.3\nShell|2.5'},{title:'REPO LANGUAGES',items:'Rust|71.2\nTypeScript|18.9\nHTML|6.4\nDockerfile|3.5'},{title:'',items:'Go|64\nJavaScript|21\nShell|9\nMakefile|6',colorMode:'palette'},{title:'LANGUAGES',items:'Python|82\nJupyter Notebook|11\nC++|7',colorMode:'accent'}],
+ quote:[{text:'Make it work, make it right, make it fast.',author:'Kent Beck'},{text:'Simplicity is the soul of efficiency.',author:'Austin Freeman'},{text:'First, solve the problem. Then, write the code.',author:'John Johnson'},{text:'Programs must be written for people to read, and only incidentally for machines to execute.',author:'Harold Abelson'}]
+};
+const exIdx={};
+function applyExample(t){const L=EX[t];let i;do{i=Math.floor(Math.random()*L.length)}while(L.length>1&&i===exIdx[t]);exIdx[t]=i;Object.assign(state[t],L[i])}
+let state=JSON.parse(JSON.stringify(defaults)),active='badge',manual=false,fnameTouched=false;
+
+// ---------- схема полей ----------
+const T=(k,l)=>['text',k,l],A=(k,l)=>['area',k,l],N=(k,l,a,b)=>['num',k,l,a,b],R=(k,l,a,b)=>['range',k,l,a,b],C=(k,l)=>['color',k,l],K=(k,l)=>['chk',k,l],G=l=>['grp',l],S=(k,l,o)=>['sel',k,l,o];
+const FONTSEL=S('font','Шрифт',[['mono','Monospace'],['sans','Sans-serif'],['serif','Serif']]);
+const badgeStyle=()=>[G('STYLE'),S('style','Стиль',[['flat','Плоский'],['pill','Таблетка'],['outline','Контур']]),FONTSEL,G('COLORS'),C('leftBg','Фон слева'),C('rightBg','Фон справа'),C('leftFg','Текст слева'),C('rightFg','Текст справа'),G('LAYOUT'),N('height','Высота',22,64),N('size','Размер текста',9,30),R('pad','Внутренние отступы',4,24),R('radius','Скругление',0,14),K('bold','Полужирный текст'),K('upper','Верхний регистр')];
+const SCH={
+ badge:[T('left','Левая надпись'),T('right','Правая надпись'),T('logo','Логотип / символ'),...badgeStyle()],
+ stack:[A('items','Список (по строке; «Название|Версия»)'),G('CANVAS'),N('width','Макс. ширина',200,1600),R('gap','Промежуток',0,30),...badgeStyle()],
+ header:[T('title','Заголовок'),T('subtitle','Подзаголовок'),T('tag','Подпись'),G('CANVAS'),N('width','Ширина',320,1600),N('height','Высота',100,600),N('size','Размер заголовка',16,72),R('ls','Межбуквенный интервал',0,8),FONTSEL,S('align','Выравнивание',[['left','Слева'],['center','По центру'],['right','Справа']]),G('PALETTE'),S('bgMode','Фон',[['solid','Сплошной'],['gradient','Градиент']]),C('bg','Фон'),C('bg2','Фон 2 (градиент)'),C('fg','Текст'),C('accent','Акцент'),K('grid','Точечная сетка'),K('glow','Мягкое свечение акцента'),K('pulse','Пульсация свечения')],
+ typing:[A('lines','Строки (по одной на строку)'),T('prefix','Префикс'),G('CANVAS'),N('width','Ширина',200,1600),N('height','Высота',50,400),N('size','Размер текста',10,48),R('interval','Секунд на строку',1,10),R('radius','Скругление',0,30),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент'),K('animated','Анимация набора'),K('cursor','Курсор')],
+ project:[T('name','Название проекта'),T('desc','Описание'),T('tag','Технологии / категория'),T('number','Номер / индекс'),T('meta','Мета (звёзды, версия…)'),G('CANVAS'),N('width','Ширина',320,1200),N('height','Высота',140,400),N('size','Размер названия',14,36),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент'),K('arrow','Стрелка в углу'),K('border','Рамка')],
+ divider:[S('style','Стиль',[['dots','Точки'],['line','Линия'],['dash','Штрихи'],['spectrum','Градиент'],['wave','Волна'],['zigzag','Зигзаг']]),G('CANVAS'),N('width','Ширина',300,1600),N('height','Высота',20,160),N('thickness','Толщина',1,8),R('gap','Шаг / интервал',4,28),G('PALETTE'),C('color','Цвет'),C('color2','Цвет 2 (градиент)'),C('bg','Фон'),K('transp','Прозрачный фон')],
+ footer:[T('text','Текст'),T('sub','Подпись'),G('CANVAS'),N('width','Ширина',320,1600),N('height','Высота',100,400),N('size','Размер текста',10,48),R('amp','Амплитуда волны',2,60),R('freq','Количество волн',1,8),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент'),C('accent2','Акцент 2'),K('animated','Анимация волн')],
+ skills:[T('title','Заголовок (можно пустой)'),A('items','Навыки («Название|0–100»)'),G('CANVAS'),N('width','Ширина',260,1000),N('rowh','Высота строки',24,60),N('size','Размер текста',10,20),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент'),C('accent2','Акцент 2'),K('pct','Показывать проценты'),K('animated','Анимация заполнения')],
+ terminal:[T('title','Заголовок окна'),A('lines','Строки ($ команда, > вывод, # комментарий)'),G('CANVAS'),N('width','Ширина',280,1200),N('size','Размер текста',10,24),R('radius','Скругление',0,24),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент'),K('dots','Кнопки окна'),K('animated','Построчное появление')],
+ profile:[T('name','Имя'),T('handle','Ник'),T('bio','О себе'),T('avatar','Аватар (инициалы / эмодзи)'),A('stats','Статистика («значение|подпись»)'),G('CANVAS'),N('width','Ширина',360,1000),N('height','Высота',170,400),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент')],
+langs:[T('title','Заголовок (можно пустой)'),A('items','Языки («Название|процент»)'),G('CANVAS'),N('width','Ширина',280,1000),N('size','Размер текста',10,20),R('barh','Толщина полосы',4,30),FONTSEL,G('COLORS'),S('colorMode','Цвета сегментов',[['gh','Как на GitHub'],['palette','Палитра'],['accent','Оттенки акцента']]),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент'),K('norm','Считать долю от суммы (до 100%)'),K('pct','Показывать проценты'),K('animated','Анимация заполнения')],
+ quote:[A('text','Цитата'),T('author','Автор'),G('CANVAS'),N('width','Ширина',280,1000),N('size','Размер текста',12,40),FONTSEL,G('PALETTE'),C('bg','Фон'),C('fg','Текст'),C('accent','Акцент')]
+};
+
+// ---------- панель настроек ----------
+function ctl(f,s){
+ const [t,k,l,a,b]=f,v=s[k];
+ if(t==='grp')return `<div class="group-title">${esc(k)}</div>`;
+ if(t==='text')return `<div class="field"><label>${l}</label><input data-key="${k}" type="text" value="${esc(v)}"></div>`;
+ if(t==='area')return `<div class="field"><label>${l}</label><textarea data-key="${k}" rows="4">${esc(v)}</textarea></div>`;
+ if(t==='num')return `<div class="field"><label>${l}</label><input data-key="${k}" type="number" min="${a}" max="${b}" value="${esc(v)}"></div>`;
+ if(t==='range')return `<div class="field"><label>${l}<span class="hint" id="h_${k}">${v}</span></label><input data-key="${k}" type="range" min="${a}" max="${b}" step="${b<=10?.5:1}" value="${v}"></div>`;
+ if(t==='color')return `<div class="field"><label>${l}</label><div class="color"><input data-key="${k}" type="color" value="${v}"><input data-hex="${k}" type="text" maxlength="7" value="${v.toUpperCase()}"></div></div>`;
+ if(t==='sel')return `<div class="field"><label>${l}</label><select data-key="${k}">${a.map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>`;
+ return `<label class="check"><input data-key="${k}" type="checkbox" ${v?'checked':''}>${l}</label>`;
+}
+function controls(){
+ const s=state[active];let out='',buf='';
+ const flush=()=>{if(buf){out+=`<div class="row2">${buf}</div>`;buf=''}};
+ SCH[active].forEach(f=>{const h=ctl(f,s);if(f[0]==='color'||f[0]==='num')buf+=h;else{flush();out+=h}});
+ flush();$('controls').innerHTML=`<h2>${(active==='langs'?'stack':active).toUpperCase()}</h2>`+out;presList();
+}
+$('controls').addEventListener('input',e=>{
+ const el=e.target,s=state[active];
+ if(el.dataset.hex){ // ручной ввод HEX синхронизирует цветовой пикер
+  if(/^#[0-9a-f]{6}$/i.test(el.value)){s[el.dataset.hex]=el.value.toLowerCase();el.previousElementSibling.value=s[el.dataset.hex];changed()}
+  return;
+ }
+ const k=el.dataset.key;if(!k)return;
+ s[k]=el.type==='checkbox'?el.checked:el.value;
+ if(el.type==='color')el.nextElementSibling.value=el.value.toUpperCase();
+ if(el.type==='range'&&$('h_'+k))$('h_'+k).textContent=el.value;
+ changed();
+});
+let hist=[],hi=-1,tm;
+function snap(){const j=JSON.stringify(state);if(hist[hi]===j)return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>80)hist.shift();hi=hist.length-1}
+function undo(d){clearTimeout(tm);snap();const n=hi+d;if(n<0||n>=hist.length)return say('Больше нет шагов истории.');hi=n;state=JSON.parse(hist[hi]);controls();manual=false;render();save();say(d<0?'Отмена (Ctrl+Z).':'Возврат (Ctrl+Y).')}
+function changed(){manual=false;render();save();clearTimeout(tm);tm=setTimeout(snap,400)}
+
+// ---------- генераторы ----------
+const wrap=(w,h,inner,t)=>{const a=esc($('alt').value||t);return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${a}">\n<title>${a}</title>\n${inner}\n</svg>`};
+function badge(s,L,R,logo,id){
+ const f=FONTS[s.font]||FONTS.mono,fs=cl(s.size,9,30,12),h=cl(s.height,22,64,28),p=cl(s.pad,4,24,10),B=s.bold?1:0;
+ const l=s.upper?L.toUpperCase():L,r=s.upper?R.toUpperCase():R,o=s.style==='outline';
+ const rad=s.style==='pill'?h/2:cl(s.radius,0,14,4);
+ const lw=logo?Math.max(h*.8,mw(logo,fs,1,f)+p):0,a=l?mw(l,fs,B,f)+p*2+2:0,b=r?mw(r,fs,B,f)+p*2+2:0;
+ const w=Math.max(1,Math.ceil(lw+a+b)),x=lw+a;
+ const t=(cx,fill,txt)=>`<text x="${cx.toFixed(1)}" y="${h/2}" dy=".35em" text-anchor="middle" fill="${fill}">${esc(txt)}</text>`;
+ let g=`<clipPath id="c${id}"><rect width="${w}" height="${h}" rx="${rad}"/></clipPath><g clip-path="url(#c${id})">`;
+ if(!o)g+=`<rect width="${x}" height="${h}" fill="${s.leftBg}"/><rect x="${x}" width="${b}" height="${h}" fill="${s.rightBg}"/>`;
+ g+=`</g><g font-family="${f}" font-size="${fs}" font-weight="${B?700:400}">`;
+ if(logo)g+=t(lw/2,s.rightBg,logo);
+ if(l)g+=t(lw+a/2,s.leftFg,l);
+ if(r)g+=t(x+b/2,o?s.rightBg:s.rightFg,r);
+ g+='</g>';
+ if(o)g+=`<rect x=".5" y=".5" width="${w-1}" height="${h-1}" rx="${Math.max(0,rad-.5)}" fill="none" stroke="${s.rightBg}"/>`;
+ return {w,h,g};
+}
+function makeBadge(s){const b=badge(s,s.left,s.right,s.logo,0);return wrap(b.w,b.h,b.g,(s.left+' '+s.right).trim())}
+function makeStack(s){
+ const W=cl(s.width,200,1600,600),g=cl(s.gap,0,30,8);let x=0,y=0,rh=0,mx=1,out='';
+ s.items.split('\n').map(t=>t.trim()).filter(Boolean).slice(0,60).forEach((t,i)=>{
+  const [l,r='']=t.split('|'),b=badge(s,l.trim(),r.trim(),'',i);
+  if(x>0&&x+b.w>W){x=0;y+=b.h+g}
+  out+=`<g transform="translate(${x} ${y})">${b.g}</g>`;x+=b.w+g;mx=Math.max(mx,x-g);rh=b.h;
+ });
+ return wrap(Math.ceil(mx),(y+rh)||28,out,'Tech stack');
+}
+function makeHeader(s){
+ const w=cl(s.width,320,1600,900),h=cl(s.height,100,600,220),f=FONTS[s.font],ls=cl(s.ls,0,8,1.5),al=s.align;
+ let fs=cl(s.size,16,72,34);while(fs>12&&mw(s.title,fs,1,f)+ls*s.title.length>w-116)fs--;
+ const x=al==='center'?w/2:al==='right'?w-58:58,anc=al==='center'?'middle':al==='right'?'end':'start',y=Math.round(h*.51);
+ const grad=s.bgMode==='gradient';let defs='',deco='';
+ if(grad)defs+=`<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${s.bg}"/><stop offset="1" stop-color="${s.bg2}"/></linearGradient>`;
+ if(s.grid)defs+=`<pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#59636e" opacity=".45"/></pattern>`;
+ if(s.glow)defs+=`<radialGradient id="halo"><stop stop-color="${s.accent}" stop-opacity=".18"/><stop offset="1" stop-color="${s.accent}" stop-opacity="0"/></radialGradient>`;
+ if(s.grid)deco+=`<rect width="${w}" height="${h}" fill="url(#dots)"/>`;
+ if(s.glow)deco+=`<ellipse cx="${al==='left'?w*.72:al==='right'?w*.28:w/2}" cy="${h/2}" rx="${w*.32}" ry="${h*.8}" fill="url(#halo)">${s.pulse?'<animate attributeName="opacity" values="1;.3;1" dur="4s" repeatCount="indefinite"/>':''}</ellipse>`;
+ const bar=al==='center'?`<rect x="${w/2-24}" y="26" width="48" height="3" rx="1.5" fill="${s.accent}"/>`:`<rect x="${al==='left'?36:w-39}" y="35" width="3" height="${h-70}" rx="1.5" fill="${s.accent}" opacity=".9"/>`;
+ const corner=al==='right'?`M34 26h-8v8`:`M${w-34} 26h8v8`;
+ return wrap(w,h,`<defs>${defs}</defs><rect width="${w}" height="${h}" rx="7" fill="${grad?'url(#bg)':s.bg}"/>${deco}${bar}<g text-anchor="${anc}" font-family="${f}"><text x="${x}" y="${y-15}" fill="${s.fg}" font-size="${fs}" font-weight="700" letter-spacing="${ls}">${esc(s.title)}</text><text x="${x}" y="${y+20}" fill="${s.accent}" font-size="${Math.max(12,fs*.48)}">${esc(fit(s.subtitle,Math.max(12,fs*.48),w-116,0,f))}</text><text x="${x}" y="${h-27}" fill="#8b949e" font-size="11" letter-spacing="1">${esc(fit(s.tag,11,w-116,0,f))}</text></g><path d="${corner}" fill="none" stroke="${s.accent}" stroke-width="1.5" opacity=".8"/>`,s.title);
+}
+function makeProject(s){
+ const w=cl(s.width,320,1200,640),h=cl(s.height,140,400,180),fs=cl(s.size,14,36,20),f=FONTS[s.font],px=28;
+ const ny=Math.round(52+fs*.6),meta=s.meta?mw(s.meta,11,0,f)+px:0;
+ return wrap(w,h,`<clipPath id="r"><rect width="${w}" height="${h}" rx="9"/></clipPath><rect width="${w}" height="${h}" rx="9" fill="${s.bg}"/><rect width="5" height="${h}" fill="${s.accent}" clip-path="url(#r)"/><text x="${px}" y="31" fill="${s.accent}" font-family="${f}" font-size="11" letter-spacing="1.5">${esc(s.number)} / PROJECT</text><text x="${px}" y="${ny}" fill="${s.fg}" font-family="${f}" font-size="${fs}" font-weight="700">${esc(fit(s.name,fs,w-px*2-(s.arrow?24:0),1,f))}</text><text x="${px}" y="${ny+fs*.4+24}" fill="#a1aab4" font-family="Arial,sans-serif" font-size="13">${esc(fit(s.desc,13,w-px*2,0,'Arial'))}</text><text x="${px}" y="${h-22}" fill="${s.accent}" font-family="${f}" font-size="10" letter-spacing="1">${esc(fit(s.tag,10,w-px*2-meta,0,f))}</text>${s.meta?`<text x="${w-px}" y="${h-22}" text-anchor="end" fill="#8b949e" font-family="${f}" font-size="11">${esc(s.meta)}</text>`:''}${s.arrow?`<path d="M${w-42} 30h14v14m0-14-17 17" fill="none" stroke="${s.accent}" stroke-width="1.5"/>`:''}${s.border?`<rect x=".5" y=".5" width="${w-1}" height="${h-1}" rx="8.5" fill="none" stroke="#30363d"/>`:''}`,s.name);
+}
+function makeTyping(s){
+ const w=cl(s.width,200,1600,700),h=cl(s.height,50,400,110),fs=cl(s.size,10,48,17),f=FONTS[s.font],dur=cl(s.interval,1,10,2.4),px=24,cy=h/2;
+ const L=s.lines.split('\n').filter(x=>x.trim()).slice(0,12);if(!L.length)L.push('');
+ const n=L.length,Tt=+(n*dur).toFixed(2),tx=Math.round(px+(s.prefix?mw(s.prefix+' ',fs,0,f):0)),an=!!s.animated;
+ let defs='',body='';
+ L.forEach((t,i)=>{
+  if(!an&&i>0)return;
+  const W=Math.ceil(mw(t,fs,0,f))+2,a=i/n,kt=[0,a,a+.5/n,a+.9/n,(i+1)/n,1].map(v=>+v.toFixed(4)).join(';');
+  const am=(at,v,ex='')=>an?`<animate attributeName="${at}" values="${v}" keyTimes="${kt}" dur="${Tt}s" repeatCount="indefinite" ${ex}/>`:'';
+  defs+=`<clipPath id="t${i}"><rect x="${tx}" width="${an?0:W}" height="${h}">${am('width',`0;0;${W};${W};0;0`)}</rect></clipPath>`;
+  body+=`<text x="${tx}" y="${cy}" dy=".35em" fill="${s.fg}" font-family="${f}" font-size="${fs}" clip-path="url(#t${i})">${esc(t)}</text>`;
+  if(s.cursor)body+=`<rect y="${cy-fs*.6}" width="${(fs*.55).toFixed(1)}" height="${(fs*1.2).toFixed(1)}" fill="${s.accent}" x="${an?tx:tx+W}" opacity="${an?0:1}">${am('x',`${tx};${tx};${tx+W};${tx+W};${tx};${tx}`)}${am('opacity','0;1;1;1;0;0','calcMode="discrete"')}</rect>`;
+ });
+ const pre=s.prefix?`<text x="${px}" y="${cy}" dy=".35em" fill="${s.accent}" font-family="${f}" font-size="${fs}">${esc(s.prefix)}</text>`:'';
+ return wrap(w,h,`<defs>${defs}</defs><rect width="${w}" height="${h}" rx="${cl(s.radius,0,30,7)}" fill="${s.bg}"/>${pre}${body}`,L[0]||'typing');
+}
+function makeDivider(s){
+ const w=cl(s.width,300,1600,900),h=cl(s.height,20,160,48),t=cl(s.thickness,1,8,1),g=cl(s.gap,4,28,12),y=h/2,c=s.color;let d='',sh='',defs='';
+ if(s.style==='line')sh=`<path d="M20 ${y}H${w-20}" stroke="${c}" stroke-width="${t}" opacity=".8"/>`;
+ if(s.style==='dash'){for(let x=20;x<w-20;x+=g*3)d+=`M${x} ${y}h${g*2}`;sh=`<path d="${d}" stroke="${c}" stroke-width="${t}" stroke-linecap="round"/>`}
+ if(s.style==='dots'){let i=0;for(let x=20;x<w-20;x+=g,i++)sh+=`<circle cx="${x}" cy="${y}" r="${Math.max(1,t)}" fill="${c}" opacity="${i%3===0?1:.55}"/>`}
+ if(s.style==='spectrum'){ // userSpaceOnUse: у горизонтальной линии нулевая высота bbox, objectBoundingBox-градиент не рисуется
+  defs=`<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="${w-20}" y2="0"><stop stop-color="${c}" stop-opacity="0"/><stop offset=".35" stop-color="${c}"/><stop offset=".65" stop-color="${s.color2}"/><stop offset="1" stop-color="${s.color2}" stop-opacity="0"/></linearGradient>`;
+  sh=`<rect x="20" y="${y-t/2}" width="${w-40}" height="${t}" rx="${t/2}" fill="url(#fade)"/>`}
+ if(s.style==='wave'){const A=Math.min(h/2-t-1,g*.6);for(let x=20;x<=w-20;x+=3)d+=(x===20?'M':'L')+x+' '+(y+Math.sin((x-20)/(g*1.2))*A).toFixed(2);sh=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${t}" stroke-linecap="round" stroke-linejoin="round"/>`}
+ if(s.style==='zigzag'){const A=Math.min(h/2-t-1,g*.6);let u=1;d=`M20 ${y}`;for(let x=20+g;x<=w-20;x+=g,u=-u)d+=`L${x} ${y+u*A}`;sh=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${t}" stroke-linejoin="round"/>`}
+ return wrap(w,h,`<defs>${defs}</defs>${s.transp?'':`<rect width="${w}" height="${h}" fill="${s.bg}"/>`}${sh}`,'divider');
+}
+function makeFooter(s){
+ const w=cl(s.width,320,1600,900),h=cl(s.height,100,400,160),A=cl(s.amp,2,60,14),F=cl(s.freq,1,8,3),per=w/F,f=FONTS[s.font],fs=cl(s.size,10,48,18),y0=h*.62;
+ const wave=ph=>{let d=`M${-per} ${y0}`;for(let x=-per;x<=w+6;x+=6)d+=`L${x} ${(y0+Math.sin(x/per*Math.PI*2+ph)*A).toFixed(1)}`;return d+`L${w+6} ${h}L${-per} ${h}Z`};
+ const an=(from,to)=>s.animated?`<animateTransform attributeName="transform" type="translate" from="${from} 0" to="${to} 0" dur="${F*3}s" repeatCount="indefinite"/>`:'';
+ return wrap(w,h,`<defs><clipPath id="k"><rect width="${w}" height="${h}" rx="7"/></clipPath><linearGradient id="wg" x1="0" x2="1" y1="0" y2="0"><stop stop-color="${s.accent}"/><stop offset="1" stop-color="${s.accent2}"/></linearGradient></defs><g clip-path="url(#k)"><rect width="${w}" height="${h}" fill="${s.bg}"/><path d="${wave(2)}" fill="url(#wg)" opacity=".4">${an(0,per)}</path><path d="${wave(0)}" fill="url(#wg)" opacity=".9">${an(0,-per)}</path></g><g text-anchor="middle" font-family="${f}"><text x="${w/2}" y="${h*.3}" fill="${s.fg}" font-size="${fs}" font-weight="700">${esc(fit(s.text,fs,w-60,1,f))}</text><text x="${w/2}" y="${h*.3+fs*1.4}" fill="${s.accent}" font-size="${Math.max(11,fs*.6)}">${esc(s.sub)}</text></g>`,s.text);
+}
+function makeSkills(s){
+ const w=cl(s.width,260,1000,500),f=FONTS[s.font],rh=cl(s.rowh,24,60,34),fs=cl(s.size,10,20,13);
+ const rows=s.items.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20).map(x=>{const[n,v='50']=x.split('|');return[n.trim(),cl(v,0,100,50)]});
+ const top=s.title?50:22,h=top+Math.max(1,rows.length)*rh+10,lw=Math.ceil(Math.max(40,...rows.map(r=>mw(r[0],fs,0,f)))),bx=24+lw+14,pw=s.pct?40:0,bw=Math.max(20,w-bx-24-pw);
+ const g=rows.map((r,i)=>{const y=top+i*rh+rh/2,fw=(bw*r[1]/100).toFixed(1);
+  return `<text x="24" y="${y}" dy=".35em" fill="${s.fg}">${esc(r[0])}</text><rect x="${bx}" y="${y-4}" width="${bw}" height="8" rx="4" fill="#21262d"/><rect x="${bx}" y="${y-4}" width="${s.animated?0:fw}" height="8" rx="4" fill="url(#sg)">${s.animated?`<animate attributeName="width" from="0" to="${fw}" dur="1s" begin="${(i*.12).toFixed(2)}s" fill="freeze"/>`:''}</rect>${s.pct?`<text x="${w-24}" y="${y}" dy=".35em" text-anchor="end" fill="#8b949e" font-size="${fs-1}">${r[1]}%</text>`:''}`}).join('');
+ return wrap(w,h,`<defs><linearGradient id="sg"><stop stop-color="${s.accent}"/><stop offset="1" stop-color="${s.accent2}"/></linearGradient></defs><rect width="${w}" height="${h}" rx="9" fill="${s.bg}"/>${s.title?`<text x="24" y="30" fill="${s.accent}" font-family="${f}" font-size="${fs+2}" font-weight="700" letter-spacing="1.5">${esc(s.title)}</text>`:''}<g font-family="${f}" font-size="${fs}">${g}</g>`,s.title||'Skills');
+}
+function makeTerminal(s){
+ const w=cl(s.width,280,1200,600),fs=cl(s.size,10,24,14),f=FONTS[s.font],r0=cl(s.radius,0,24,10),lh=fs*1.6,rows=s.lines.split('\n').slice(0,30),h=Math.round(44+Math.max(1,rows.length)*lh+18);
+ const dots=s.dots?['#ff5f56','#ffbd2e','#27c93f'].map((c,i)=>`<circle cx="${22+i*20}" cy="22" r="6" fill="${c}"/>`).join(''):'';
+ const body=rows.map((r,i)=>{const t=r.trimEnd(),y=(44+lh*(i+.7)).toFixed(1),c=t[0]==='#'?'#8b949e':t[0]==='>'?'#a1aab4':s.fg;
+  const inner=t[0]==='$'?`<tspan fill="${s.accent}">$</tspan>${esc(fit(t.slice(1),fs,w-60,0,f))}`:esc(fit(t,fs,w-48,0,f));
+  return `<text x="24" y="${y}" fill="${c}" xml:space="preserve"${s.animated?' opacity="0"':''}>${inner}${s.animated?`<set attributeName="opacity" to="1" begin="${(i*.6).toFixed(1)}s" fill="freeze"/>`:''}</text>`}).join('');
+ return wrap(w,h,`<clipPath id="tw"><rect width="${w}" height="${h}" rx="${r0}"/></clipPath><g clip-path="url(#tw)"><rect width="${w}" height="${h}" fill="${s.bg}"/><rect width="${w}" height="44" fill="#fff" opacity=".06"/></g><rect x=".5" y=".5" width="${w-1}" height="${h-1}" rx="${Math.max(0,r0-.5)}" fill="none" stroke="#30363d"/>${dots}<text x="${w/2}" y="22" dy=".35em" text-anchor="middle" fill="#8b949e" font-family="${f}" font-size="12">${esc(fit(s.title,12,w-150,0,f))}</text><g font-family="${f}" font-size="${fs}">${body}</g>`,s.title||'Terminal');
+}
+function wrapT(t,sz,maxW,bold,f){const out=[];let line='';String(t).split(/\s+/).filter(Boolean).forEach(w=>{const n=line?line+' '+w:w;if(line&&mw(n,sz,bold,f)>maxW){out.push(line);line=w}else line=n});if(line)out.push(line);return out}
+function makeProfile(s){
+ const w=cl(s.width,360,1000,600),h=cl(s.height,170,400,200),f=FONTS[s.font];
+ const st=s.stats.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,5).map(x=>{const[v,l='']=x.split('|');return[v.trim(),l.trim()]});
+ const cw=(w-48)/Math.max(1,st.length);
+ const sx=st.map((r,i)=>{const cx=24+cw*i+cw/2;return `<text x="${cx}" y="${h-44}" text-anchor="middle" fill="${s.fg}" font-size="22" font-weight="700">${esc(fit(r[0],22,cw-8,1,f))}</text><text x="${cx}" y="${h-22}" text-anchor="middle" fill="#8b949e" font-size="10" letter-spacing="1">${esc(fit(r[1].toUpperCase(),10,cw-8,0,f))}</text>`}).join('');
+ return wrap(w,h,`<rect width="${w}" height="${h}" rx="9" fill="${s.bg}"/><rect x=".5" y=".5" width="${w-1}" height="${h-1}" rx="8.5" fill="none" stroke="#30363d"/><circle cx="64" cy="56" r="30" fill="${s.accent}"/><text x="64" y="56" dy=".35em" text-anchor="middle" fill="${s.bg}" font-family="${FONTS.sans}" font-size="22" font-weight="700">${esc(fit(s.avatar,22,52,1,FONTS.sans))}</text><g font-family="${f}"><text x="112" y="48" fill="${s.fg}" font-size="20" font-weight="700">${esc(fit(s.name,20,w-140,1,f))}</text><text x="112" y="68" fill="${s.accent}" font-size="12">${esc(fit(s.handle,12,w-140,0,f))}</text><text x="112" y="92" fill="#a1aab4" font-size="12">${esc(fit(s.bio,12,w-140,0,f))}</text>${sx}</g><path d="M24 ${h-70}H${w-24}" stroke="#30363d"/>`,s.name);
+}
+function makeQuote(s){
+ const w=cl(s.width,280,1000,600),fs=cl(s.size,12,40,22),f=FONTS[s.font],lh=fs*1.5,L=wrapT(s.text,fs,w-96,0,f).slice(0,12);
+ const h=Math.round(56+Math.max(1,L.length)*lh+(s.author?56:32));
+ const tx=L.map((l,i)=>`<text x="56" y="${(56+fs+i*lh).toFixed(1)}" fill="${s.fg}">${esc(l)}</text>`).join('');
+ return wrap(w,h,`<rect width="${w}" height="${h}" rx="9" fill="${s.bg}"/><rect width="5" height="${h}" rx="2" fill="${s.accent}"/><text x="22" y="64" fill="${s.accent}" font-family="Georgia,serif" font-size="72" opacity=".55">“</text><g font-family="${f}" font-size="${fs}" font-style="italic">${tx}</g>${s.author?`<text x="56" y="${h-24}" fill="${s.accent}" font-family="${f}" font-size="13">— ${esc(fit(s.author,13,w-100,0,f))}</text>`:''}`,s.text);
+}
+const LC={javascript:'#f1e05a',typescript:'#3178c6',python:'#3572A5',html:'#e34c26',css:'#563d7c',rust:'#dea584',go:'#00ADD8',java:'#b07219',c:'#555555','c++':'#f34b7d','c#':'#178600',shell:'#89e051',ruby:'#701516',php:'#4F5D95',swift:'#F05138',kotlin:'#A97BFF',dart:'#00B4AB',lua:'#000080',gdscript:'#355570',vue:'#41b883',scss:'#c6538c',dockerfile:'#384d54',zig:'#ec915c','jupyter notebook':'#DA5B0B',makefile:'#427819'};
+const CYC=['#3178c6','#f1e05a','#e34c26','#563d7c','#89e051','#dea584','#a78bfa','#fb7185'];
+function makeLangs(s){
+ const w=cl(s.width,280,1000,500),fs=cl(s.size,10,20,13),f=FONTS[s.font],bh=cl(s.barh,4,30,10),bw=w-48;
+ const it=s.items.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,16).map(x=>{const i=x.lastIndexOf('|');return i<0?[x,0]:[x.slice(0,i).trim(),Math.max(0,parseFloat(x.slice(i+1))||0)]});
+ let sum=it.reduce((a,r)=>a+r[1],0);if(!sum){it.forEach(r=>r[1]=1);sum=it.length}
+ const nm=s.norm||sum>100,pc=r=>nm?r[1]/sum*100:r[1],n=it.length;
+ const col=it.map((r,i)=>s.colorMode==='gh'?(LC[r[0].toLowerCase()]||CYC[i%CYC.length]):s.colorMode==='accent'?s.accent:CYC[i%CYC.length]);
+ const op=i=>s.colorMode==='accent'?` opacity="${(1-.6*i/Math.max(1,n-1)).toFixed(2)}"`:'';
+ const top=s.title?46:22;let x=24,seg='',sep='';
+ it.forEach((r,i)=>{const sw=bw*pc(r)/100;seg+=`<rect x="${x.toFixed(2)}" y="${top}" width="${sw.toFixed(2)}" height="${bh}" fill="${col[i]}"${op(i)}/>`;x+=sw;if(i<n-1&&sw>0)sep+=`<rect x="${(x-1).toFixed(2)}" y="${top}" width="2" height="${bh}" fill="${s.bg}"/>`});
+ let lx=24,ly=top+bh+24,leg='';
+ it.forEach((r,i)=>{const pt=`${+pc(r).toFixed(1)}%`,nw=mw(r[0],fs,0,f),pw=s.pct?mw(pt,fs-1,0,f)+6:0,ew=16+nw+pw+18;
+  if(lx>24&&lx+ew>w-24){lx=24;ly+=24}
+  leg+=`<circle cx="${lx+5}" cy="${ly-4}" r="5" fill="${col[i]}"${op(i)}/><text x="${lx+16}" y="${ly}" fill="${s.fg}">${esc(r[0])}</text>${s.pct?`<text x="${(lx+16+nw+6).toFixed(1)}" y="${ly}" fill="#8b949e" font-size="${fs-1}">${pt}</text>`:''}`;lx+=ew});
+ const h=ly+18;
+ return wrap(w,h,`<defs><clipPath id="lr"><rect x="24" y="${top}" width="${bw}" height="${bh}" rx="${bh/2}"/></clipPath><clipPath id="lw"><rect x="24" y="${top-1}" width="${s.animated?0:bw}" height="${bh+2}">${s.animated?`<animate attributeName="width" from="0" to="${bw}" dur="1.2s" fill="freeze"/>`:''}</rect></clipPath></defs><rect width="${w}" height="${h}" rx="9" fill="${s.bg}"/>${s.title?`<text x="24" y="30" fill="${s.accent}" font-family="${f}" font-size="${fs+2}" font-weight="700" letter-spacing="1.5">${esc(s.title)}</text>`:''}<g clip-path="url(#lr)"><rect x="24" y="${top}" width="${bw}" height="${bh}" fill="#21262d"/><g clip-path="url(#lw)">${seg}${sep}</g></g><g font-family="${f}" font-size="${fs}">${leg}</g>`,s.title||'Languages');
+}
+const MAKE={badge:makeBadge,stack:makeStack,header:makeHeader,typing:makeTyping,project:makeProject,divider:makeDivider,footer:makeFooter,skills:makeSkills,terminal:makeTerminal,profile:makeProfile,quote:makeQuote,langs:makeLangs};
+
+// ---------- предпросмотр ----------
+const toUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+function show(svg){
+ // <img> безопасен: скрипты и обработчики из SVG не выполняются
+ const im=new Image(),m=svg.match(/width="(\d+)" height="(\d+)"/),z=$('zoom').value/100;
+ im.alt='preview';im.src=toUri(svg);if(m)im.style.width=(m[1]*z)+'px';
+ $('preview').replaceChildren(im);
+ $('dimensions').textContent=m?`${m[1]} × ${m[2]} px`:'SVG';
+ $('size').textContent=`${new Blob([svg]).size} байт · SVG VECTOR`;
+}
+function render(){
+ let svg=MAKE[active](state[active]);
+ if($('min').checked)svg=svg.replace(/>\s+</g,'><').replace(/\n/g,'');
+ $('code').value=svg;show(svg);
+}
+const say=(m,err)=>{$('status').textContent=m;$('status').className='status'+(err?' err':'')};
+$('code').addEventListener('input',()=>{
+ const v=$('code').value,d=new DOMParser().parseFromString(v,'image/svg+xml');
+ if(d.querySelector('parsererror')||d.documentElement.nodeName!=='svg'){say('Ошибка в SVG: проверьте разметку — предпросмотр не обновлён.',1);return}
+ manual=true;show(v);say('Предпросмотр обновлён из кода. Изменение параметров слева перезапишет ручные правки.');
+});
+$('pbg').addEventListener('change',e=>{$('preview').dataset.bg=e.target.value;save()});
+$('zoom').addEventListener('input',e=>{$('zv').textContent=e.target.value+'%';show($('code').value)});
+$('min').addEventListener('change',render);$('alt').addEventListener('input',()=>{render();save()});
+$('fname').addEventListener('input',()=>{fnameTouched=true});
+
+// ---------- вкладки, палитры, хранение ----------
+function switchTab(t){
+ active=t;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+ if(!fnameTouched)$('fname').value=t;controls();render();save();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+Object.entries(PAL).forEach(([n,p])=>{const b=document.createElement('button');b.title=n;b.style.background=`linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)`;b.onclick=()=>{
+ const s=state[active],set=(ks,v)=>ks.forEach(k=>k in s&&(s[k]=v));
+ set(['accent','color','rightBg'],p[0]);set(['bg','leftBg'],p[1]);set(['fg','leftFg'],p[2]);set(['rightFg'],p[3]);set(['bg2'],p[4]);set(['accent2','color2'],p[5]);
+ controls();changed();say('Палитра «'+n+'» применена к текущей вкладке.')};$('pal').append(b)});
+function save(){try{localStorage.setItem('svgstudio:v3',JSON.stringify({state,active,pbg:$('pbg').value,alt:$('alt').value}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('svgstudio:v3')||'null');if(!d){for(const t in EX)applyExample(t);return}
+ for(const t in defaults)Object.assign(state[t],d.state?.[t]);
+ if(MAKE[d.active])active=d.active;if(d.pbg){$('pbg').value=d.pbg;$('preview').dataset.bg=d.pbg}$('alt').value=d.alt||''}catch(e){}}
+
+// ---------- действия ----------
+async function copy(t,m){try{await navigator.clipboard.writeText(t);say(m)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();say(ok?m:'Не удалось скопировать — выделите текст вручную.',!ok)}}
+const fname=()=>($('fname').value.trim().replace(/\.svg$/i,'').replace(/[^\w.-]+/g,'-')||active);
+const dl=(blob,n)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),800)};
+function applyPal(s,p){const set=(ks,v)=>ks.forEach(k=>k in s&&(s[k]=v));set(['accent','color','rightBg'],p[0]);set(['bg','leftBg'],p[1]);set(['fg','leftFg'],p[2]);set(['rightFg'],p[3]);set(['bg2'],p[4]);set(['accent2','color2'],p[5])}
+const ACT={
+ copy:()=>copy($('code').value,'SVG-код скопирован.'),
+ md:()=>copy(`![${$('alt').value||fname()}](assets/${fname()}.svg)`,'Markdown-ссылка скопирована.'),
+ html:()=>{const m=$('code').value.match(/width="(\d+)"/);copy(`<img src="assets/${fname()}.svg" alt="${esc($('alt').value||fname())}"${m?` width="${m[1]}"`:''}>`,'HTML-тег скопирован.')},
+ uri:()=>copy('data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent($('code').value))),'Data URI скопирован.'),
+ svg:()=>{dl(new Blob([$('code').value],{type:'image/svg+xml;charset=utf-8'}),fname()+'.svg');say('SVG сохранён.')},
+ png:()=>{const svg=$('code').value,m=svg.match(/width="(\d+)" height="(\d+)"/);if(!m)return say('Не удалось определить размер.',1);
+  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=m[1]*2;c.height=m[2]*2;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{dl(b,fname()+'.png');say('PNG (2×) сохранён. Анимация в PNG — первый кадр.')})};
+  im.onerror=()=>say('Не удалось растеризовать SVG.',1);im.src=toUri(svg)},
+ rand:()=>{const h=Math.floor(Math.random()*360),hex=(h,s,l)=>{l/=100;const a=s*Math.min(l,1-l)/100,f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return `#${f(0)}${f(8)}${f(4)}`};
+  const s=state[active],a=hex(h,85,62),b=hex((h+40)%360,85,60);['accent','color','rightBg'].forEach(k=>k in s&&(s[k]=a));['accent2','color2'].forEach(k=>k in s&&(s[k]=b));controls();changed()},
+ expjson:()=>{dl(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'svg-studio-settings.json');say('Настройки экспортированы.')},
+ imp:()=>$('file').click(),
+ undo:()=>undo(-1),redo:()=>undo(1),
+ ex:()=>{applyExample(active);controls();changed();say('Случайный пример подставлен.')},
+ pair:()=>{const n=fname(),L=JSON.parse(JSON.stringify(state[active]));applyPal(L,PAL.light);const mk=s=>new Blob([s],{type:'image/svg+xml;charset=utf-8'});dl(mk($('code').value),n+'-dark.svg');setTimeout(()=>dl(mk(MAKE[active](L)),n+'-light.svg'),300);
+  copy(`<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="assets/${n}-dark.svg">\n  <source media="(prefers-color-scheme: light)" srcset="assets/${n}-light.svg">\n  <img alt="${esc($('alt').value||n)}" src="assets/${n}-dark.svg">\n</picture>`,'Скачаны -dark и -light SVG, тег <picture> скопирован.')},
+ all:()=>{const prev=active;let i=0;for(const k in MAKE){const svg=MAKE[k](state[k]);setTimeout(()=>dl(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),k+'.svg'),i++*250)}say('Скачиваю '+i+' файлов (браузер может спросить разрешение на несколько загрузок).')},
+ reset:()=>{state[active]=JSON.parse(JSON.stringify(defaults[active]));controls();changed();say('Настройки вкладки сброшены.')}
+};
+document.querySelector('.actions').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act]()});
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const txt=await f.text();
+  if(/\.json$/i.test(f.name)){const d=JSON.parse(txt);for(const t in defaults)if(d[t])Object.assign(state[t],d[t]);controls();changed();say('Настройки импортированы.')}
+  else{const d=new DOMParser().parseFromString(txt,'image/svg+xml');if(d.querySelector('parsererror'))throw 0;$('code').value=txt;manual=true;show(txt);$('fname').value=f.name.replace(/\.svg$/i,'');fnameTouched=true;say('SVG загружен в редактор.')}
+ }catch(err){say('Не удалось прочитать файл: нужен корректный .json или .svg.',1)}
+});
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0]){const dt=new DataTransfer();dt.items.add(e.dataTransfer.files[0]);$('file').files=dt.files;$('file').dispatchEvent(new Event('change'))}}));
+
+let presets={};try{presets=JSON.parse(localStorage.getItem('svgstudio:presets:v3')||'{}')}catch(e){}
+const savePre=()=>{try{localStorage.setItem('svgstudio:presets:v3',JSON.stringify(presets))}catch(e){}};
+function presList(){const ks=Object.keys(presets).filter(k=>presets[k].tab===active);$('presel').innerHTML=ks.length?ks.map(k=>`<option value="${esc(k)}">${esc(presets[k].name)}</option>`).join(''):'<option value="">— нет пресетов —</option>'}
+document.querySelector('.editor').addEventListener('click',e=>{const b=e.target.closest('[data-pre]');if(!b)return;const a=b.dataset.pre;
+ if(a==='save'){const n=$('prename').value.trim()||('пресет '+(Object.keys(presets).filter(k=>presets[k].tab===active).length+1)),k=active+':'+n;presets[k]={tab:active,name:n,data:JSON.parse(JSON.stringify(state[active]))};savePre();presList();$('presel').value=k;$('prename').value='';say('Пресет «'+n+'» сохранён.');return}
+ const k=$('presel').value;if(!presets[k])return say('Выберите пресет.',1);
+ if(a==='load'){Object.assign(state[active],JSON.parse(JSON.stringify(presets[k].data)));controls();changed();say('Пресет загружен.')}
+ else{delete presets[k];savePre();presList();say('Пресет удалён.')}});
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+ if(k==='s'){e.preventDefault();ACT.svg();return}
+ const tg=e.target;if(/^(INPUT|TEXTAREA)$/.test(tg.tagName)&&!['range','checkbox','color'].includes(tg.type))return;
+ if(k==='z'){e.preventDefault();undo(e.shiftKey?1:-1)}else if(k==='y'){e.preventDefault();undo(1)}
+});
+load();snap();$('fname').value=active;
+document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===active));
+controls();render();
+</script>
+</body>
+</html>
